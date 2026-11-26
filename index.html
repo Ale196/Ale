@@ -155,18 +155,46 @@
   /* Video */
   .video-frame {
     position: relative; border-radius: 20px; overflow: hidden;
-    aspect-ratio: 9 / 16; max-height: 78vh; margin: 0 auto;
-    background: linear-gradient(200deg, var(--night), var(--dusk) 60%, var(--pink));
+    aspect-ratio: 4 / 3; width: 100%; max-width: 520px; margin: 0 auto;
+    background: #0d1322;
     box-shadow: 0 20px 50px rgba(20, 20, 50, .45), 0 0 0 6px rgba(251, 246, 238, .15);
     display: grid; place-items: center;
   }
-  .video-frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .video-frame video {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    cursor: pointer;
+  }
+  .video-play-btn {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(1);
+    background: none; border: none; padding: 0; margin: 0;
+    cursor: pointer; z-index: 2;
+    transition: opacity .3s ease, transform .3s ease;
+  }
+  .video-play-btn:hover .play {
+    background: rgba(251, 246, 238, .35);
+    transform: scale(1.08);
+  }
+  .video-play-btn.playing {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(.8);
+  }
   .play {
     width: 74px; height: 74px; border-radius: 50%;
-    background: rgba(251, 246, 238, .2); border: 1px solid rgba(251, 246, 238, .5);
-    display: grid; place-items: center; margin: 0 auto .75rem;
+    background: rgba(251, 246, 238, .25); border: 2px solid rgba(251, 246, 238, .7);
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+    display: grid; place-items: center; margin: 0;
+    transition: transform .25s ease, background .25s ease;
   }
-  .play::after { content: ""; border-left: 22px solid var(--cream); border-top: 13px solid transparent; border-bottom: 13px solid transparent; margin-left: 6px; }
+  .play::after {
+    content: "";
+    border-left: 22px solid var(--cream);
+    border-top: 13px solid transparent;
+    border-bottom: 13px solid transparent;
+    margin-left: 6px;
+  }
   .video-caption { text-align: center; margin-top: 1rem; font-family: var(--hand); font-size: 1.35rem; color: var(--cream); }
 
   /* Recuerdos */
@@ -208,7 +236,7 @@
     main { max-width: 720px; }
     .gallery { grid-template-columns: repeat(3, 1fr); }
     .polaroid.wide { grid-column: span 3; }
-    .video-frame { max-width: 380px; }
+    .video-frame { max-width: 520px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -277,16 +305,15 @@
 
     <p class="divider" aria-hidden="true">✦ ♡ ✦</p>
 
-    <!-- VIDEO: reemplaza el <div class="video-placeholder">…</div> por
-         <video src="video.mp4" controls playsinline poster="portada.jpg"></video> -->
+    <!-- VIDEO -->
     <section aria-labelledby="video" class="reveal">
       <h2 id="video">y si volvemos... Podemos hacer de cuenta que es la primera vez?</h2>
       <p class="sub">Nuestro momento a 4 fps</p>
-      <div class="video-frame">
-        <div class="video-placeholder" style="text-align:center">
+      <div class="video-frame" id="video-frame">
+        <video id="main-video" src="./video.mp4" poster="./img/poster.jpg" controls playsinline preload="metadata"></video>
+        <button type="button" class="video-play-btn" id="play-btn" aria-label="Reproducir video">
           <div class="play" aria-hidden="true"></div>
-          <p style="font-family:var(--hand);font-size:1.3rem">Tu video aquí</p>
-        </div>
+        </button>
       </div>
       <p class="video-caption">esto es como un baile, donde acabe descordinandome, pero hice el esfuerzo por arreglarlo</p>
     </section>
@@ -376,6 +403,38 @@
     entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } });
   }, { threshold: .15 });
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  // Control interactivo del video (reproducir / pausar al hacer clic)
+  const video = document.getElementById('main-video');
+  const playBtn = document.getElementById('play-btn');
+
+  if (video && playBtn) {
+    const togglePlay = () => {
+      if (video.paused || video.ended) {
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    };
+
+    playBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePlay();
+    });
+
+    video.addEventListener('click', (e) => {
+      const rect = video.getBoundingClientRect();
+      const clickY = e.clientY - rect.top;
+      // Permite interactuar con los controles nativos si se hace clic abajo
+      if (clickY < rect.height - 45) {
+        togglePlay();
+      }
+    });
+
+    video.addEventListener('play', () => playBtn.classList.add('playing'));
+    video.addEventListener('pause', () => playBtn.classList.remove('playing'));
+    video.addEventListener('ended', () => playBtn.classList.remove('playing'));
+  }
 </script>
 </body>
 </html>
